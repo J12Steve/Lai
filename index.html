@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>VietCredit – Lịch Trả Nợ</title>
+<!-- Sửa lại đường dẫn Favicon (dành cho tab trình duyệt) -->
+<link rel="icon" href="img/images.png" type="image/png">
+
+<!-- THÊM PHẦN NÀY ĐỂ HIỂN THỊ KHI CHIA SẺ LINK -->
+<meta property="og:title" content="VietCredit – Lịch Trả Nợ">
+<meta property="og:description" content="Bảng tính và theo dõi lịch trả nợ VietCredit chi tiết.">
+<meta property="og:image" content="img/images.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #080c14;
+  --surface:   rgba(255,255,255,0.042);
+  --surface-h: rgba(255,255,255,0.068);
+  --border:    rgba(255,255,255,0.09);
+  --border-s:  rgba(255,255,255,0.05);
+  --accent:    #38bdf8;
+  --gold:      #f0c060;
+  --green:     #4ade80;
+  --red:       #f87171;
+  --txt1:      rgba(255,255,255,0.90);
+  --txt2:      rgba(255,255,255,0.48);
+  --txt3:      rgba(255,255,255,0.24);
+  --paid-bg:   rgba(74,222,128,0.055);
+  --paid-b:    rgba(74,222,128,0.20);
+  --r:         14px;
+  --rs:        10px;
+  --mono:      'IBM Plex Mono', monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:'IBM Plex Sans',sans-serif;
+  font-size:14px;line-height:1.5;
+  background:var(--bg);color:var(--txt1);
+  min-height:100vh;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* Ambient blobs */
+body::before,body::after{content:'';position:fixed;border-radius:50%;pointer-events:none;z-index:0}
+body::before{width:480px;height:480px;top:-160px;left:-160px;
+  background:radial-gradient(circle,rgba(56,189,248,0.07) 0%,transparent 68%);
+  animation:b1 22s ease-in-out infinite alternate}
+body::after{width:400px;height:400px;bottom:-120px;right:-120px;
+  background:radial-gradient(circle,rgba(240,192,96,0.06) 0%,transparent 68%);
+  animation:b2 28s ease-in-out infinite alternate}
+@keyframes b1{to{transform:translate(50px,70px)}}
+@keyframes b2{to{transform:translate(-60px,-50px)}}
+
+/* Layout */
+.wrap{max-width:960px;margin:0 auto;padding:28px 16px 64px;position:relative;z-index:1}
+@media(min-width:640px){.wrap{padding:44px 24px 80px}}
+@media(min-width:960px){.wrap{padding:52px 32px 96px}}
+
+/* Header */
+.hdr{text-align:center;margin-bottom:28px;animation:up .6s both}
+.hdr-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:10px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;
+  color:var(--accent);margin-bottom:10px;opacity:.7}
+.hdr-badge::before,.hdr-badge::after{content:'';width:20px;height:1px;background:currentColor;opacity:.4}
+.hdr h1{font-size:clamp(18px,4vw,28px);font-weight:600;letter-spacing:-.2px;line-height:1.2}
+.hdr h1 em{font-style:normal;color:var(--accent)}
+.hdr-sub{margin-top:5px;font-size:11.5px;color:var(--txt2);font-weight:300}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;animation:up .6s .08s both}
+@media(max-width:480px){
+  .stats{grid-template-columns:1fr 1fr}
+  .stats .sc:last-child{grid-column:span 2}
+}
+.sc{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:13px 14px 11px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  position:relative;overflow:hidden;transition:border-color .25s}
+.sc::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent)}
+.sc:hover{border-color:rgba(255,255,255,.15)}
+.sc-lbl{font-size:9.5px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--txt3);margin-bottom:5px}
+.sc-val{font-family:var(--mono);font-size:clamp(13px,2.4vw,19px);font-weight:500;letter-spacing:-.3px;transition:color .4s}
+.sc-unit{font-size:9.5px;color:var(--txt3);margin-top:3px;font-weight:300}
+.c-limit .sc-val{color:var(--gold)}
+.c-debt  .sc-val{color:var(--red)}
+.c-avail .sc-val{color:var(--green)}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.flash{animation:pulse .4s ease}
+
+/* Progress */
+.prog{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);
+  padding:13px 16px;margin-bottom:13px;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:up .6s .14s both}
+.prog-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.prog-lbl{font-size:9.5px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--txt2)}
+.prog-pct{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:500}
+.prog-track{height:3px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--accent));border-radius:99px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+
+/* Pills */
+.pills{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:22px;animation:up .6s .18s both}
+.pill{
+  background:var(--surface);border:1px solid var(--border);border-radius:99px;
+  padding:5px 11px;font-size:10.5px;color:var(--txt2);backdrop-filter:blur(12px);white-space:nowrap}
+.pill b{color:var(--txt1);font-weight:500}
+.pill.p-gold{border-color:rgba(240,192,96,.22)}
+.pill.p-blue{border-color:rgba(56,189,248,.22)}
+
+/* Section header */
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;animation:up .6s .22s both}
+.sec-title{font-size:12.5px;font-weight:600;color:var(--txt1);letter-spacing:.2px}
+.sec-hint{font-size:10px;color:var(--txt3)}
+
+/* ─── Desktop table ─── */
+.tbl-wrap{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  overflow:hidden;animation:up .6s .26s both}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{border-bottom:1px solid var(--border)}
+th{
+  padding:9px 12px;text-align:right;
+  font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--txt3);white-space:nowrap}
+th:first-child{text-align:left;padding-left:16px}
+th:last-child{text-align:center}
+tbody tr{border-bottom:1px solid var(--border-s);transition:background .18s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--surface-h)}
+tbody tr.paid{background:var(--paid-bg)}
+tbody tr.paid td{color:var(--txt3)!important;opacity:.55}
+tbody tr.paid .c-month{color:var(--green)!important;opacity:.7}
+td{padding:10px 12px;text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--txt2);white-space:nowrap;font-variant-numeric:tabular-nums}
+td:first-child{text-align:left;padding-left:16px;font-family:'IBM Plex Sans',sans-serif}
+td:last-child{text-align:center}
+.c-month{font-family:'IBM Plex Sans',sans-serif!important;font-size:12px;font-weight:500;color:var(--txt1)!important}
+.c-goc{color:var(--txt1)!important}
+.c-lai{color:rgba(240,192,96,.78)!important}
+.c-sea{color:rgba(56,189,248,.82)!important}
+.c-tra{color:rgba(74,222,128,.82)!important}
+
+/* ─── Mobile cards ─── */
+.cards{display:none;flex-direction:column;gap:8px;animation:up .6s .26s both}
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:13px 14px 12px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  position:relative;overflow:hidden;transition:border-color .2s}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent)}
+.card.paid{background:var(--paid-bg);border-color:var(--paid-b)}
+.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.card-month{font-size:13px;font-weight:600;color:var(--txt1)}
+.card.paid .card-month{color:var(--green)}
+.card-badge{
+  font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;
+  padding:3px 8px;border-radius:99px;
+  background:rgba(74,222,128,.1);color:var(--green);border:1px solid rgba(74,222,128,.22)}
+.card-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.ci-lbl{font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--txt3);margin-bottom:2px}
+.ci-val{font-family:var(--mono);font-size:12px;font-weight:400}
+.v-goc{color:var(--txt1)}
+.v-lai{color:rgba(240,192,96,.82)}
+.v-sea{color:rgba(56,189,248,.85)}
+.v-tra{color:rgba(74,222,128,.85)}
+.card.paid .ci-val{color:var(--txt3)!important;opacity:.5}
+.card-footer{display:flex;justify-content:space-between;align-items:center;margin-top:11px;padding-top:10px;border-top:1px solid var(--border-s)}
+.cf-lbl{font-size:9.5px;color:var(--txt2)}
+.cf-val{font-family:var(--mono);font-size:12px;color:var(--txt1)}
+.card.paid .cf-val{color:var(--txt3);opacity:.5}
+
+/* Checkbox */
+.chk{
+  width:30px;height:30px;min-width:30px;
+  border-radius:8px;border:1.5px solid rgba(255,255,255,.18);
+  background:transparent;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:13px;color:transparent;
+  transition:all .2s ease;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.chk:hover:not(:disabled){border-color:var(--green);background:rgba(74,222,128,.1);color:var(--green)}
+.chk.on{background:rgba(74,222,128,.16);border-color:var(--green);color:var(--green)}
+.chk:disabled{opacity:.18;cursor:not-allowed}
+
+/* Totals */
+.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;animation:up .6s .38s both}
+@media(max-width:480px){
+  .totals{grid-template-columns:1fr 1fr}
+  .totals .ti:last-child{grid-column:span 2}
+}
+.ti{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);
+  padding:11px 14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.ti-lbl{font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--txt3);margin-bottom:4px}
+.ti-val{font-family:var(--mono);font-size:clamp(11px,1.8vw,15px);font-weight:500}
+.t-goc .ti-val{color:var(--red)}
+.t-lai .ti-val{color:var(--gold)}
+.t-tra .ti-val{color:var(--accent)}
+
+/* Toast */
+#toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(10px);
+  background:rgba(18,24,38,.95);border:1px solid rgba(255,255,255,.1);
+  backdrop-filter:blur(18px);color:rgba(255,255,255,.8);
+  padding:7px 16px;border-radius:99px;font-size:11px;font-weight:500;letter-spacing:.3px;
+  opacity:0;transition:all .28s ease;pointer-events:none;z-index:999;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Responsive switch */
+@media(max-width:639px){.tbl-wrap{display:none}.cards{display:flex}}
+
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:99px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <header class="hdr">
+    <div class="hdr-badge">VietCredit</div>
+    <h1>Lịch Trả Nợ <em>Cá Nhân</em></h1>
+    <p class="hdr-sub">Theo dõi khoản vay · Lãi suất 3.5507% / tháng</p>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="sc c-limit">
+      <div class="sc-lbl">Hạn mức</div>
+      <div class="sc-val" id="s-limit">7.000.000</div>
+      <div class="sc-unit">VNĐ</div>
+    </div>
+    <div class="sc c-debt">
+      <div class="sc-lbl">Dư nợ hiện tại</div>
+      <div class="sc-val" id="s-debt">3.979.435</div>
+      <div class="sc-unit">Còn phải trả</div>
+    </div>
+    <div class="sc c-avail">
+      <div class="sc-lbl">Số dư khả dụng</div>
+      <div class="sc-val" id="s-avail">3.020.565</div>
+      <div class="sc-unit">Có thể giải ngân</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="prog">
+    <div class="prog-row">
+      <span class="prog-lbl">Tiến độ thanh toán</span>
+      <span class="prog-pct" id="s-pct">0%</span>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="s-fill" style="width:0%"></div></div>
+  </div>
+
+  <!-- Pills -->
+  <div class="pills">
+    <div class="pill p-gold">Tổng lãi: <b>1.412.877 đ</b></div>
+    <div class="pill p-blue">Tổng trả: <b>5.392.312 đ</b></div>
+    <div class="pill">Gốc: <b>3.979.435 đ</b></div>
+    <div class="pill">18 kỳ</div>
+  </div>
+
+  <!-- Section header -->
+  <div class="sec-hdr">
+    <div class="sec-title">Lịch thanh toán chi tiết</div>
+    <div class="sec-hint">Nhấn ✓ để đánh dấu đã trả</div>
+  </div>
+
+  <!-- Desktop table -->
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tháng</th>
+          <th>Gốc còn lại</th>
+          <th>Lãi tháng</th>
+          <th>Tổng cộng</th>
+          <th>Sẽ trả</th>
+          <th>Gốc giảm</th>
+          <th>✓</th>
+        </tr>
+      </thead>
+      <tbody id="tbl-body"></tbody>
+    </table>
+  </div>
+
+  <!-- Mobile cards -->
+  <div class="cards" id="cards-body"></div>
+
+  <!-- Totals -->
+  <div class="totals">
+    <div class="ti t-goc"><div class="ti-lbl">Gốc ban đầu</div><div class="ti-val">3.979.435 đ</div></div>
+    <div class="ti t-lai"><div class="ti-lbl">Tổng lãi</div><div class="ti-val">1.412.877 đ</div></div>
+    <div class="ti t-tra"><div class="ti-lbl">Tổng phải trả</div><div class="ti-val">5.392.312 đ</div></div>
+  </div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+const HAN_MUC = 7000000;
+const STORAGE_KEY = 'vietcredit_paid_v1';
+
+const rows = [
+  {m:"05/2026",goc:3979435,    lai:141297.20,tong:4120732.20,sea:400000,    tra:258702.80},
+  {m:"06/2026",goc:3720732.20, lai:132111.48,tong:3852843.68,sea:300000,    tra:167888.52},
+  {m:"07/2026",goc:3552843.68, lai:126150.29,tong:3678993.96,sea:300000,    tra:173849.71},
+  {m:"08/2026",goc:3378993.96, lai:119977.43,tong:3498971.39,sea:300000,    tra:180022.57},
+  {m:"09/2026",goc:3198971.39, lai:113585.40,tong:3312556.79,sea:300000,    tra:186414.60},
+  {m:"10/2026",goc:3012556.79, lai:106966.40,tong:3119523.19,sea:300000,    tra:193033.60},
+  {m:"11/2026",goc:2819523.19, lai:100112.38,tong:2919635.57,sea:300000,    tra:199887.62},
+  {m:"12/2026",goc:2619635.57, lai:93015.01, tong:2712650.58,sea:300000,    tra:206985.00},
+  {m:"01/2027",goc:2412650.58, lai:85665.62, tong:2498316.20,sea:300000,    tra:214334.38},
+  {m:"02/2027",goc:2198316.20, lai:78055.28, tong:2276371.48,sea:300000,    tra:221944.72},
+  {m:"03/2027",goc:1976371.48, lai:70174.72, tong:2046546.20,sea:300000,    tra:229825.28},
+  {m:"04/2027",goc:1746546.20, lai:62014.35, tong:1808560.56,sea:300000,    tra:237985.65},
+  {m:"05/2027",goc:1508560.56, lai:53564.23, tong:1562124.79,sea:300000,    tra:246435.77},
+  {m:"06/2027",goc:1262124.79, lai:44814.07, tong:1306938.86,sea:300000,    tra:255185.93},
+  {m:"07/2027",goc:1006938.86, lai:35753.23, tong:1042692.09,sea:300000,    tra:264246.77},
+  {m:"08/2027",goc:742692.09,  lai:26370.66, tong:769062.75, sea:300000,    tra:273629.34},
+  {m:"09/2027",goc:469062.75,  lai:16654.94, tong:485717.69, sea:300000,    tra:283345.06},
+  {m:"10/2027",goc:185717.69,  lai:6594.25,  tong:192311.94, sea:192311.94, tra:185717.69},
+];
+
+// Storage
+function loadPaid(){
+  try{const r=localStorage.getItem(STORAGE_KEY);if(r){const a=JSON.parse(r);if(Array.isArray(a)&&a.length===rows.length)return a}}catch(e){}
+  return new Array(rows.length).fill(false);
+}
+function savePaid(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(paid))}catch(e){}}
+const paid=loadPaid();
+
+// Format
+const f  = n => n===0 ? '—' : Math.round(n).toLocaleString('vi-VN')+' đ';
+const fp = n => Math.round(n).toLocaleString('vi-VN');
+
+// Toggle
+function toggle(i){
+  paid[i]=!paid[i];
+  savePaid();
+  updateStats();
+  renderAll();
+  toast(paid[i]?'✓ Đã đánh dấu hoàn thành':'↩ Đã bỏ đánh dấu');
+}
+
+// Desktop table
+function renderTable(){
+  const tb=document.getElementById('tbl-body');
+  tb.innerHTML='';
+  rows.forEach((r,i)=>{
+    const canCheck=(i===0)||paid[i-1];
+    const canUncheck=paid[i]&&(i===rows.length-1||!paid[i+1]);
+    const dis=(!canCheck&&!paid[i])||(paid[i]&&!canUncheck);
+    const tr=document.createElement('tr');
+    if(paid[i])tr.classList.add('paid');
+    tr.innerHTML=`
+      <td class="c-month">${r.m}</td>
+      <td class="c-goc">${f(r.goc)}</td>
+      <td class="c-lai">${f(r.lai)}</td>
+      <td>${f(r.tong)}</td>
+      <td class="c-sea">${f(r.sea)}</td>
+      <td class="c-tra">${f(r.tra)}</td>
+      <td><button class="chk${paid[i]?' on':''}"${dis?' disabled':''} data-i="${i}">✓</button></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('.chk:not([disabled])').forEach(b=>b.addEventListener('click',()=>toggle(+b.dataset.i)));
+}
+
+// Mobile cards
+function renderCards(){
+  const cb=document.getElementById('cards-body');
+  cb.innerHTML='';
+  rows.forEach((r,i)=>{
+    const canCheck=(i===0)||paid[i-1];
+    const canUncheck=paid[i]&&(i===rows.length-1||!paid[i+1]);
+    const dis=(!canCheck&&!paid[i])||(paid[i]&&!canUncheck);
+    const d=document.createElement('div');
+    d.className='card'+(paid[i]?' paid':'');
+    d.innerHTML=`
+      <div class="card-top">
+        <div class="card-month">Tháng ${r.m}</div>
+        ${paid[i]?'<span class="card-badge">✓ Đã trả</span>':''}
+      </div>
+      <div class="card-grid">
+        <div><div class="ci-lbl">Gốc còn lại</div><div class="ci-val v-goc">${f(r.goc)}</div></div>
+        <div><div class="ci-lbl">Lãi tháng</div><div class="ci-val v-lai">${f(r.lai)}</div></div>
+        <div><div class="ci-lbl">Sẽ trả</div><div class="ci-val v-sea">${f(r.sea)}</div></div>
+        <div><div class="ci-lbl">Gốc giảm</div><div class="ci-val v-tra">${f(r.tra)}</div></div>
+      </div>
+      <div class="card-footer">
+        <div><div class="cf-lbl">Tổng cộng</div><div class="cf-val">${f(r.tong)}</div></div>
+        <button class="chk${paid[i]?' on':''}"${dis?' disabled':''} data-i="${i}">✓</button>
+      </div>`;
+    cb.appendChild(d);
+  });
+  cb.querySelectorAll('.chk:not([disabled])').forEach(b=>b.addEventListener('click',()=>toggle(+b.dataset.i)));
+}
+
+function renderAll(){renderTable();renderCards()}
+
+// Stats
+function updateStats(){
+  let duNo=0,cnt=0;
+  for(let i=0;i<rows.length;i++){
+    if(paid[i]){cnt++;if(i===rows.length-1)duNo=0}
+    else{duNo=rows[i].goc;break}
+  }
+  const avail=HAN_MUC-duNo;
+  const pct=Math.round(cnt/rows.length*100);
+  const dEl=document.getElementById('s-debt');
+  const aEl=document.getElementById('s-avail');
+  dEl.textContent=fp(duNo);
+  aEl.textContent=fp(avail);
+  document.getElementById('s-fill').style.width=pct+'%';
+  document.getElementById('s-pct').textContent=pct+'%';
+  [dEl,aEl].forEach(el=>{el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')});
+}
+
+// Toast
+let _tt;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+updateStats();
+renderAll();
+</script>
+</body>
+</html>
